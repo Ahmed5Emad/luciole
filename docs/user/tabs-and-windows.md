@@ -24,6 +24,8 @@ The tab bar is shown even with one tab. **Settings → Appearance → Always Sho
 
 Middle-click a folder, breadcrumb or Places row, or use a folder's **Open In → New Tab** menu. By default the new tab becomes active.
 
+Ctrl+click a folder, breadcrumb, or Places or drive row for the same, without changing the selection. A Ctrl+press that turns into a drag keeps the normal Ctrl selection so copy-dragging still works.
+
 1. Turn off **Settings → General → Switch to New Folder Tabs**.
 2. Open folders as above. They load in background tabs and your current tab, pane, search, selection and scroll stay put.
 3. Click a tab or press `Ctrl+Tab` to visit it.

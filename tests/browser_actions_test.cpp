@@ -125,6 +125,29 @@ namespace {
         adapter.onPointerCancel();
         release(index(1));
         TEST_CHECK(activated.empty());
+        adapter.onPointerCancel();
+        std::vector<luciole::EntryId> newTabs;
+        adapter.setNewTabCallback([&](luciole::EntryId id) { newTabs.push_back(id); });
+        model.select(2);
+        modifiers = KeyMod::Ctrl;
+        press(6);
+        TEST_CHECK(!model.selection().selected.contains(6));
+        release(index(6));
+        TEST_CHECK(newTabs == std::vector<luciole::EntryId>{6});
+        TEST_CHECK(activated.empty());
+        TEST_CHECK(model.selection().selected.contains(2) && !model.selection().selected.contains(6));
+        newTabs.clear();
+        press(1);
+        release(index(1));
+        TEST_CHECK(newTabs.empty());
+        TEST_CHECK(activated.empty());
+        adapter.onPointerCancel();
+        press(6);
+        TEST_CHECK(!adapter.onPointerDrag(index(6), 130, 15, 300, 36));
+        release(index(6));
+        TEST_CHECK(newTabs.empty());
+        TEST_CHECK(model.selection().selected.contains(6));
+        adapter.setNewTabCallback(nullptr);
         for (const auto chord :
              {KeyMod::Ctrl | KeyMod::Alt, KeyMod::Shift | KeyMod::Alt, KeyMod::Super | KeyMod::Alt}) {
           modifiers = chord;

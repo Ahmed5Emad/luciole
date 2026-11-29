@@ -38,6 +38,7 @@ namespace luciole {
     void setContextCallback(std::function<void(std::optional<EntryId>, float, float)> callback);
     void setDragCallback(std::function<void(const std::vector<EntryId>&)> start, std::function<void()> cancel);
     void setActivateCallback(std::function<void(EntryId)> callback) { m_activate = std::move(callback); }
+    void setNewTabCallback(std::function<void(EntryId)> callback) { m_newTab = std::move(callback); }
     void setCutPredicate(std::function<bool(const Location&)> predicate) { m_cut = std::move(predicate); }
     // List rows only; other adapters stay dormant.
     void setFolderSizeEnabled(bool enabled) { m_folderSizes = enabled; }
@@ -81,6 +82,8 @@ namespace luciole {
     std::uint32_t m_pressModifiers = 0, m_lastClickModifiers = 0;
     std::chrono::steady_clock::time_point m_lastClickTime;
     std::function<void(EntryId)> m_activate;
+    std::function<void(EntryId)> m_newTab;
+    bool m_newTabPress = false;
     ActivationMode m_activationMode = ActivationMode::DoubleClick;
     bool m_dragged = false;
     bool m_activationClick = false;

@@ -579,6 +579,19 @@ bool luciole::FileViewAdapter::onPointerPress(std::size_t index, float x, float,
   m_pressed = id;
   m_dragged = false;
   m_pressModifiers = modifiers;
+  // Ctrl+click on a folder opens it in a new tab without touching the selection. A press that turns into a
+  // drag falls back to the normal Ctrl selection so copy-dragging still grabs the folder.
+  m_newTabPress = false;
+  if (modifiers == KeyMod::Ctrl && m_newTab) {
+    if (const auto* entry = m_browser.model().entry(id); entry != nullptr && entry->isFolderLink()) {
+      m_newTabPress = true;
+      m_activationClick = false;
+      m_collapseSelectionOnClick = false;
+      m_toggleSelectionOnClick = false;
+      m_lastClick.reset();
+      return true;
+    }
+  }
   m_activationClick = modifiers == 0 || modifiers == KeyMod::Alt;
   const bool inspectColumn = m_mode == ViewMode::Miller && modifiers == KeyMod::Alt;
   m_collapseSelectionOnClick =
@@ -600,6 +613,9 @@ bool luciole::FileViewAdapter::onPointerDrag(std::optional<std::size_t>, float, 
     m_expanderPress.reset();
     m_pressed.reset();
     return false;
+  }
+  if (std::exchange(m_newTabPress, false) && m_pressed) {
+    (void)m_browser.model().select(*m_pressed, SelectionMode::Toggle);
   }
   const bool first = !m_dragged;
   m_dragged = true;
@@ -625,6 +641,16 @@ VirtualGridAdapter::PointerReleaseResult luciole::FileViewAdapter::onPointerRele
   m_areaSelection = false;
   m_areaRows.clear();
   m_areaBaseline.clear();
+  if (std::exchange(m_newTabPress, false)) {
+    m_lastClick.reset();
+    const auto target = std::exchange(m_pressed, std::nullopt);
+    const bool dragged = std::exchange(m_dragged, false);
+    const bool sameRow = target && index && *index < itemCount() && m_browser.model().rows()[*index] == *target;
+    if (!dragged && sameRow && m_modifiers() == KeyMod::Ctrl && m_newTab) {
+      m_newTab(*target);
+    }
+    return {.rebind = true, .activateIndex = std::nullopt};
+  }
   const auto pressed = std::exchange(m_pressed, std::nullopt);
   const bool dragged = std::exchange(m_dragged, false);
   if (!pressed || !index || *index >= itemCount() || m_browser.model().rows()[*index] != *pressed || dragged) {
@@ -662,6 +688,7 @@ VirtualGridAdapter::PointerReleaseResult luciole::FileViewAdapter::onPointerRele
 
 void luciole::FileViewAdapter::onPointerCancel() {
   const bool dragged = std::exchange(m_dragged, false);
+  m_newTabPress = false;
   m_pressed.reset();
   m_expanderPress.reset();
   m_lastClick.reset();

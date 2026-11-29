@@ -30,6 +30,7 @@ public:
   std::function<bool(const luciole::Location&)> cut;
   std::function<void(std::size_t)> focus;
   std::function<void(luciole::EntryId)> activate;
+  std::function<void(luciole::EntryId)> newTab;
   std::function<void(std::optional<luciole::EntryId>, float, float)> context;
   std::function<void(const std::vector<luciole::EntryId>&)> drag;
   std::function<void()> cancelDrag;

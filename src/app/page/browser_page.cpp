@@ -196,6 +196,11 @@ BrowserPage::BrowserPage(
       }
       dispatchAction(m_connection.keyboardModifiers() == KeyMod::Alt ? Action::Properties : Action::Open, request);
     });
+    adapter->setNewTabCallback([this](luciole::EntryId id) {
+      if (const auto* entry = browser().model().entry(id); entry != nullptr && entry->isFolderLink()) {
+        m_workspaceRequest(WorkspaceCommand::OpenTab, entry->navigationLocation());
+      }
+    });
     adapter->setContextCallback([this](std::optional<luciole::EntryId> id, float x, float y) {
       m_menuController.openFileMenu(id, x, y);
     });
@@ -915,7 +920,11 @@ void BrowserPage::pointer(const PointerEvent& event) {
     }
   }
   if (page && sidebarOverlays(x, y) && !m_dragDrop.dragging()) {
-    if (event.type == PointerEvent::Type::Button && event.pressed && event.button == BTN_MIDDLE && m_workspaceRequest) {
+    const bool middle = event.button == BTN_MIDDLE;
+    const bool control = event.button == BTN_LEFT && m_connection.keyboardModifiers() == KeyMod::Ctrl;
+    const bool button = event.type == PointerEvent::Type::Button && event.pressed;
+    const bool newTabPress = button && m_workspaceRequest && (middle || control);
+    if (newTabPress) {
       (void)openInNewTab(x, y);
       if (m_sidebar.places().containsScenePoint(x, y)) {
         return;
@@ -933,6 +942,18 @@ void BrowserPage::pointer(const PointerEvent& event) {
       && event.pressed
       && event.button == BTN_MIDDLE
       && m_workspaceRequest
+      && openInNewTab(x, y)) {
+    return;
+  }
+  // Ctrl+click mirrors middle-click for sidebar rows and breadcrumbs. Items in the file list are left to
+  // FileViewAdapter, which opens only folders and keeps Ctrl+toggle for files.
+  if (page
+      && event.type == PointerEvent::Type::Button
+      && event.pressed
+      && event.button == BTN_LEFT
+      && m_connection.keyboardModifiers() == KeyMod::Ctrl
+      && m_workspaceRequest
+      && (m_list == nullptr || !m_list->containsScenePoint(x, y) || !m_list->itemAtScene(x, y).has_value())
       && openInNewTab(x, y)) {
     return;
   }
@@ -3212,6 +3233,15 @@ std::unique_ptr<Flex> BrowserPage::buildFilePane() {
   };
   miller->context = [this](std::optional<luciole::EntryId> entry, float x, float y) {
     m_menuController.openFileMenu(entry, x, y);
+  };
+  miller->newTab = [this](luciole::EntryId id) {
+    for (const auto& column : m_miller.columns()) {
+      const auto* entry = column->browser->model().entry(id);
+      if (entry != nullptr && entry->isFolderLink()) {
+        m_workspaceRequest(WorkspaceCommand::OpenTab, entry->navigationLocation());
+        return;
+      }
+    }
   };
   miller->drag = [this](const std::vector<luciole::EntryId>& ids) { m_dragDrop.startFileDrag(ids); };
   miller->cancelDrag = [this] { m_dragDrop.cancelLocalDrag(); };
