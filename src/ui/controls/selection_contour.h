@@ -11,11 +11,15 @@
 class ImageNode;
 class TextureManager;
 
-// One rounded contour for the visible selection, rasterized only during Layout.
+// One inset rounded rect per selected cell, rasterized only during Layout. Adjacent cells keep a gutter
+// between their fills instead of fusing into a single block.
 class SelectionContour final : public Node {
 public:
   // The selection corner at the default roundness; cornerRadius() applies the corner roundness setting.
   static constexpr float kBaseCornerRadius = 7.0F;
+  // The gutter half-width: each selected or hovered cell shrinks by this on every side, so neighbors part by
+  // twice the inset plus the view's own row and column gaps.
+  static constexpr float kCellInset = 2.0F;
   static float cornerRadius();
   SelectionContour();
   ~SelectionContour() override;

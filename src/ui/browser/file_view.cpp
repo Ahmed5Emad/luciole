@@ -189,7 +189,11 @@ namespace {
       m_nameColumn->setMaxWidth(nameWidth);
       m_name->setMaxWidth(nameWidth);
       m_parent->setMaxWidth(nameWidth);
-      m_background->arrange(renderer, {0, 0, width(), height()});
+      m_background->arrange(
+          renderer,
+          {SelectionContour::kCellInset, SelectionContour::kCellInset, width() - SelectionContour::kCellInset * 2,
+           height() - SelectionContour::kCellInset * 2}
+      );
       m_row->arrange(renderer, {0, 0, width(), height()});
     }
 
@@ -334,7 +338,11 @@ namespace {
     void doLayout(Renderer& renderer) override {
       const auto metrics = luciole::gridMetrics(m_iconSize, m_presentation, m_parent->visible());
       const float labelWidth = std::max(1.0F, width() - metrics.inset * 2);
-      m_background->arrange(renderer, {0, 0, width(), height()});
+      m_background->arrange(
+          renderer,
+          {SelectionContour::kCellInset, SelectionContour::kCellInset, width() - SelectionContour::kCellInset * 2,
+           height() - SelectionContour::kCellInset * 2}
+      );
       m_icon->arrange(renderer, {(width() - m_iconSize) * 0.5F, metrics.inset, m_iconSize, m_iconSize});
       m_name->setMaxWidth(labelWidth);
       LayoutConstraints nameConstraints;
