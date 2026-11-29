@@ -3235,12 +3235,10 @@ std::unique_ptr<Flex> BrowserPage::buildFilePane() {
     m_menuController.openFileMenu(entry, x, y);
   };
   miller->newTab = [this](luciole::EntryId id) {
-    for (const auto& column : m_miller.columns()) {
-      const auto* entry = column->browser->model().entry(id);
-      if (entry != nullptr && entry->isFolderLink()) {
-        m_workspaceRequest(WorkspaceCommand::OpenTab, entry->navigationLocation());
-        return;
-      }
+    // MillerView focuses the clicked column first (mirroring activate), so the active controller owns this id.
+    // EntryIds are per-column sessions and not unique across columns.
+    if (const auto* entry = m_miller.active().model().entry(id); entry != nullptr && entry->isFolderLink()) {
+      m_workspaceRequest(WorkspaceCommand::OpenTab, entry->navigationLocation());
     }
   };
   miller->drag = [this](const std::vector<luciole::EntryId>& ids) { m_dragDrop.startFileDrag(ids); };

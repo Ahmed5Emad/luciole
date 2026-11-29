@@ -614,7 +614,11 @@ bool luciole::FileViewAdapter::onPointerDrag(std::optional<std::size_t>, float, 
     m_pressed.reset();
     return false;
   }
-  if (std::exchange(m_newTabPress, false) && m_pressed) {
+  // A press that turns into a drag falls back to the normal Ctrl selection: an unselected folder joins the
+  // selection for the copy-drag, while an already-selected one keeps the selection it drags with.
+  if (std::exchange(m_newTabPress, false)
+      && m_pressed
+      && !m_browser.model().selection().selected.contains(*m_pressed)) {
     (void)m_browser.model().select(*m_pressed, SelectionMode::Toggle);
   }
   const bool first = !m_dragged;

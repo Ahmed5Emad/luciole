@@ -147,6 +147,17 @@ namespace {
         release(index(6));
         TEST_CHECK(newTabs.empty());
         TEST_CHECK(model.selection().selected.contains(6));
+        // Ctrl-drag of an already-selected folder keeps the selection it drags with.
+        adapter.onPointerCancel();
+        press(6);
+        TEST_CHECK(!adapter.onPointerDrag(index(6), 130, 15, 300, 36));
+        release(index(6));
+        TEST_CHECK(newTabs.empty());
+        TEST_CHECK(
+            model.selection().selected.contains(6)
+            && model.selection().selected.contains(2)
+            && model.selection().selected.contains(1)
+        );
         adapter.setNewTabCallback(nullptr);
         for (const auto chord :
              {KeyMod::Ctrl | KeyMod::Alt, KeyMod::Shift | KeyMod::Alt, KeyMod::Super | KeyMod::Alt}) {

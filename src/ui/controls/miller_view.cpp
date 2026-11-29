@@ -160,7 +160,10 @@ void MillerView::synchronize() {
         activate(entry);
       }
     });
-    adapter->setNewTabCallback([this](luciole::EntryId entry) {
+    adapter->setNewTabCallback([this, id](luciole::EntryId entry) {
+      if (focus) {
+        focus(indexOf(id));
+      }
       if (newTab) {
         newTab(entry);
       }
