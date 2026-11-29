@@ -919,11 +919,12 @@ void BrowserPage::pointer(const PointerEvent& event) {
       return;
     }
   }
+  const bool newTabPress = page
+      && event.type == PointerEvent::Type::Button
+      && event.pressed
+      && m_workspaceRequest
+      && (event.button == BTN_MIDDLE || (event.button == BTN_LEFT && m_connection.keyboardModifiers() == KeyMod::Ctrl));
   if (page && sidebarOverlays(x, y) && !m_dragDrop.dragging()) {
-    const bool middle = event.button == BTN_MIDDLE;
-    const bool control = event.button == BTN_LEFT && m_connection.keyboardModifiers() == KeyMod::Ctrl;
-    const bool button = event.type == PointerEvent::Type::Button && event.pressed;
-    const bool newTabPress = button && m_workspaceRequest && (middle || control);
     if (newTabPress) {
       (void)openInNewTab(x, y);
       if (m_sidebar.places().containsScenePoint(x, y)) {
@@ -937,23 +938,13 @@ void BrowserPage::pointer(const PointerEvent& event) {
     }
     return;
   }
-  if (page
-      && event.type == PointerEvent::Type::Button
-      && event.pressed
-      && event.button == BTN_MIDDLE
-      && m_workspaceRequest
-      && openInNewTab(x, y)) {
-    return;
-  }
-  // Ctrl+click mirrors middle-click for sidebar rows and breadcrumbs. Items in the file list are left to
-  // FileViewAdapter, which opens only folders and keeps Ctrl+toggle for files.
-  if (page
-      && event.type == PointerEvent::Type::Button
-      && event.pressed
-      && event.button == BTN_LEFT
-      && m_connection.keyboardModifiers() == KeyMod::Ctrl
-      && m_workspaceRequest
-      && (m_list == nullptr || !m_list->containsScenePoint(x, y) || !m_list->itemAtScene(x, y).has_value())
+  // Ctrl+click on a file list item is left to FileViewAdapter, which opens only folders and keeps Ctrl+toggle for
+  // files.
+  if (newTabPress
+      && (event.button == BTN_MIDDLE
+          || m_list == nullptr
+          || !m_list->containsScenePoint(x, y)
+          || !m_list->itemAtScene(x, y).has_value())
       && openInNewTab(x, y)) {
     return;
   }
