@@ -143,7 +143,7 @@ Per-folder view and sort settings are keyed by location, so a renamed or moved f
 
 ### Tabs, split and windows
 
-A split belongs to its tab and does not create another tab. Ctrl+T, the plus button, explicit New Tab menu actions, duplicating and reopening always switch to the new tab; New Window keeps its normal focus behavior. Only folder opens from middle-click, breadcrumbs, Places rows and Open In honor Switch to New Folder Tabs, and Shift+middle-click reverses it for one opening.
+A split belongs to its tab and does not create another tab. Ctrl+T, the plus button, explicit New Tab menu actions, duplicating and reopening always switch to the new tab; New Window keeps its normal focus behavior. Only folder opens from middle-click, Ctrl+click, breadcrumbs, Places rows and Open In honor Switch to New Folder Tabs, and Shift+middle-click reverses it for one opening.
 
 Dragging a tab shows a copy following the pointer and a marker at the drop position. Holding it near either end of an overflowing bar scrolls the bar, releasing it below the toolbar moves it into a new window, and with Single Window on or a single tab the drop stays in the bar. Escape cancels the drag. The empty part of the tab bar acts as the title bar: drag moves the window, double-click maximizes or restores it, right-click opens the compositor's window menu where one exists.
 

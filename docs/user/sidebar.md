@@ -16,7 +16,7 @@ Below 760 logical pixels wide, the sidebar hides, and `F9` opens it as a drawer 
 
 ## Use Places
 
-Places holds Home, available user folders, Trash and your pinned folders. Middle-click a Places, drive or remote row to open it in a new tab.
+Places holds Home, available user folders, Trash and your pinned folders. Middle-click or Ctrl+click a Places, drive or remote row to open it in a new tab.
 
 Trash can be reordered but not unpinned, and its context menu offers **Empty Trash**. Drop files or folders on the Trash row to move them there; only moves are accepted. See [Trash](trash.md).
 
