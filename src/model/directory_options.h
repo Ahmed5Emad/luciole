@@ -31,6 +31,7 @@ namespace luciole {
     ViewDensity density = ViewDensity::Compact;
     IconCaptions captions;
     bool showEmblems = true;
+    bool selectionGutters = true; // Visible gaps between adjacent selected tiles.
     FilenameTruncation filenameTruncation = FilenameTruncation::Middle;
     bool operator==(const BrowsePresentation&) const = default;
   };

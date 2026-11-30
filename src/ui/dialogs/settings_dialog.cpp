@@ -436,6 +436,10 @@ void SettingsDialog::addViewsPage() {
       P::ShowEmblems, i18n::tr("ui.settings-dialog.link-and-read-only-emblems"),
       i18n::tr("ui.settings-dialog.badges-on-links-and-read-only")
   );
+  addBool(
+      P::SelectionGutters, i18n::tr("ui.settings-dialog.selection-gutters"),
+      i18n::tr("ui.settings-dialog.keep-visible-gaps-between-adjacent")
+  );
   card(i18n::tr("ui.settings-dialog.files"));
   addBool(
       P::ShowHidden, i18n::tr("ui.settings-dialog.show-hidden-files"),

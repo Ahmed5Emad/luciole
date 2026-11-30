@@ -11,8 +11,9 @@
 class ImageNode;
 class TextureManager;
 
-// One inset rounded rect per selected cell, rasterized only during Layout. Adjacent cells keep a gutter
-// between their fills instead of fusing into a single block.
+// One rounded contour for the visible selection, rasterized only during Layout. With gutters enabled each
+// selected cell draws its own inset rounded rect so adjacent cells keep a gap; otherwise neighbors fuse into
+// a single connected block.
 class SelectionContour final : public Node {
 public:
   // The selection corner at the default roundness; cornerRadius() applies the corner roundness setting.
@@ -23,7 +24,7 @@ public:
   static float cornerRadius();
   SelectionContour();
   ~SelectionContour() override;
-  void bind(std::vector<std::uint8_t> selected, std::size_t columns, float columnStride, float rowStride);
+  void bind(std::vector<std::uint8_t> selected, std::size_t columns, float columnStride, float rowStride, bool gutters);
 
 protected:
   void doLayout(Renderer& renderer) override;
@@ -36,6 +37,7 @@ private:
   float m_columnStride = 0, m_rowStride = 0;
   // Tracks the corner roundness setting alongside the cell backgrounds built from this contour.
   float m_radius;
+  bool m_gutters = true;
   float m_rasterWidth = 0, m_rasterHeight = 0, m_rasterScale = 0;
   bool m_dirty = true;
   ImageNode* m_fill = nullptr;

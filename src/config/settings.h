@@ -149,6 +149,7 @@ namespace luciole {
     ShowTypeCaption,
     ShowModifiedCaption,
     ShowEmblems,
+    SelectionGutters,
     SidebarWidth,
     ShowSidebar,
     SidebarTree,
@@ -266,6 +267,7 @@ namespace luciole {
     static constexpr PreferenceKey<bool> ShowTypeCaption{Id::ShowTypeCaption};
     static constexpr PreferenceKey<bool> ShowModifiedCaption{Id::ShowModifiedCaption};
     static constexpr PreferenceKey<bool> ShowEmblems{Id::ShowEmblems};
+    static constexpr PreferenceKey<bool> SelectionGutters{Id::SelectionGutters};
     static constexpr PreferenceKey<int> SidebarWidth{Id::SidebarWidth};
     static constexpr PreferenceKey<bool> ShowSidebar{Id::ShowSidebar};
     static constexpr PreferenceKey<bool> SidebarTree{Id::SidebarTree};
