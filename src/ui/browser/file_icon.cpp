@@ -9,7 +9,9 @@
 #include "ui/surface_shadow.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <tuple>
 #include <utility>
 
@@ -17,6 +19,12 @@ luciole::FileIcon::FileIcon(FileIconCache& cache, float size, ThumbnailService* 
     : m_cache(cache), m_thumbnails(thumbnails), m_size(size) {
   m_shadow = static_cast<RectNode*>(addChild(std::make_unique<RectNode>()));
   m_shadow->setVisible(false);
+  m_checkerClip = addChild(std::make_unique<Node>());
+  m_checkerClip->setClipChildren(true);
+  m_checkerClip->setVisible(false);
+  m_checkerClip->setHitTestVisible(false);
+  m_checkerboard = static_cast<ImageNode*>(m_checkerClip->addChild(std::make_unique<ImageNode>()));
+  m_checkerboard->setHitTestVisible(false);
   m_image = static_cast<ImageNode*>(addChild(std::make_unique<ImageNode>()));
   m_image->setFitMode(ImageFitMode::Contain);
   for (const auto& [badge, glyph, name] :
@@ -113,11 +121,9 @@ void luciole::FileIcon::setThumbnailVisible(bool visible) {
   if (m_thumbnailVisible != visible) {
     m_thumbnailVisible = visible;
     if (!visible) {
-      m_texture.reset();
+      clearArtwork();
       m_asset.reset();
       m_thumbnail.reset();
-      m_requestedPixels.reset();
-      m_image->setTextureId({});
     }
     markLayoutDirty();
   }
@@ -131,9 +137,7 @@ void luciole::FileIcon::releaseFile(Renderer&) {
   m_thumbnailPixels = 0;
   m_metadataPending = false;
   m_asset.reset();
-  m_texture.reset();
-  m_requestedPixels.reset();
-  m_image->setTextureId({});
+  clearArtwork();
   if (changed) {
     markLayoutDirty();
   }
@@ -156,13 +160,151 @@ void luciole::FileIcon::setPreviewHeight(float height) {
     markLayoutDirty();
   }
 }
+void luciole::FileIcon::clearArtwork() {
+  m_pendingTexture.reset();
+  m_texture.reset();
+  m_requestedPixels.reset();
+  m_image->setTextureId({});
+  clearCheckerboard();
+}
+
+void luciole::FileIcon::clearCheckerboard() {
+  m_checkerClip->setVisible(false);
+  m_checkerboard->setTextureId({});
+  m_checkerTexture.reset();
+  m_checkerPixels.reset();
+}
+
+SharedTextureCache::Lease luciole::FileIcon::acquireTexture(
+    const PreparedTextureRequest& request, const std::shared_ptr<const LoadedImageFile>& pixels
+) {
+  const std::weak_ptr<int> alive = m_lifetime;
+  return m_cache.textures().acquirePrepared(request, pixels, nullptr, [this, alive] {
+    if (!alive.expired()) {
+      markLayoutDirty();
+      m_cache.imageChanged();
+    }
+  });
+}
+
+void luciole::FileIcon::updateArtwork(const std::shared_ptr<const FileIconImage>& asset, bool sameItem) {
+  if (!asset || !asset->pixels) {
+    if (!sameItem || !asset || asset->ready) {
+      clearArtwork();
+    } else if (!m_pendingTexture.empty()) {
+      m_pendingTexture.reset();
+      m_requestedPixels.reset();
+    }
+    return;
+  }
+
+  if (!sameItem || asset->pixels != m_requestedPixels) {
+    m_pendingTexture.reset();
+    m_requestedCheckerboard = asset == m_thumbnail && !asset->symbolic && asset->hasTransparency;
+
+    const PreparedTextureRequest request{
+        .source = asset->sourceKey, .revision = asset->revision, .mipmap = m_previewHeight > 0
+    };
+    const bool retainTexture = sameItem && m_texture.texture().valid();
+    const bool samePresentation =
+        m_requestedCheckerboard == m_textureCheckerboard && asset->symbolic == m_textureSymbolic;
+    if (!retainTexture || !samePresentation || !m_texture.setPreparedImage(request, asset->pixels)) {
+      auto lease = acquireTexture(request, asset->pixels);
+      if (retainTexture) {
+        // Keep the old texture and its backdrop together until the replacement can be drawn.
+        m_pendingTexture = std::move(lease);
+      } else {
+        m_texture = std::move(lease);
+        m_textureCheckerboard = m_requestedCheckerboard;
+        m_textureSymbolic = asset->symbolic;
+      }
+    }
+    m_requestedPixels = asset->pixels;
+  }
+}
+
+namespace {
+  constexpr int tileSize = 16;
+  constexpr int checkerSize = 8 * tileSize;
+
+  struct Checkerboard {
+    Color surface;
+    Color foreground;
+    std::shared_ptr<const LoadedImageFile> pixels;
+    std::uint64_t revision = 0;
+  };
+
+  const Checkerboard& checkerboard() {
+    // All browser cells share one immutable pattern per palette on the UI thread.
+    static Checkerboard cached;
+    const auto surface = resolveColorSpec(colorSpecFromRole(ColorRole::Surface));
+    const auto foreground = resolveColorSpec(colorSpecFromRole(ColorRole::OnSurface));
+    if (cached.pixels && surface == cached.surface && foreground == cached.foreground) {
+      return cached;
+    }
+
+    const auto pixel = [](Color color) {
+      const auto byte = [](float value) { return static_cast<std::uint8_t>(std::lround(value * 255.0F)); };
+      return std::array{byte(color.r), byte(color.g), byte(color.b), byte(color.a)};
+    };
+    const std::array colors{pixel(lerpColor(surface, foreground, 0.56F)), pixel(lerpColor(surface, foreground, 0.44F))};
+    auto image = std::make_shared<LoadedImageFile>();
+    image->width = image->height = checkerSize;
+    image->rgba.resize(checkerSize * checkerSize * 4);
+    auto out = image->rgba.begin();
+    for (int y = 0; y < checkerSize; ++y) {
+      for (int x = 0; x < checkerSize; ++x) {
+        const auto& color = colors[(x / tileSize + y / tileSize) % 2];
+        out = std::ranges::copy(color, out).out;
+      }
+    }
+    cached = {surface, foreground, std::move(image), cached.revision + 1};
+    return cached;
+  }
+} // namespace
+
+void luciole::FileIcon::updateCheckerboard() {
+  // Request both uploads in the same frame and keep the active backdrop during a swap.
+  if ((m_texture.empty() || !m_textureCheckerboard) && (m_pendingTexture.empty() || !m_requestedCheckerboard)) {
+    if (m_checkerPixels) {
+      clearCheckerboard();
+    }
+    return;
+  }
+  const auto& pattern = checkerboard();
+  if (m_checkerPixels != pattern.pixels) {
+    const PreparedTextureRequest request{
+        .source = "luciole:checkerboard", .revision = std::to_string(pattern.revision)
+    };
+    if (!m_checkerTexture.setPreparedImage(request, pattern.pixels)) {
+      m_checkerTexture = acquireTexture(request, pattern.pixels);
+    }
+    m_checkerPixels = pattern.pixels;
+  }
+}
+
+void luciole::FileIcon::layoutCheckerboard(float left, float top, float width, float height, bool visible) {
+  if (!visible || width <= 0 || height <= 0) {
+    m_checkerClip->setVisible(false);
+    return;
+  }
+  const auto texture = m_checkerTexture.texture();
+  m_checkerClip->setVisible(texture.valid());
+  m_checkerClip->setPosition(left, top);
+  m_checkerClip->setFrameSize(width, height);
+  // Clip smaller images from the top left, keeping the tiles square at every aspect ratio.
+  const float side = std::max({static_cast<float>(checkerSize), width, height});
+  m_checkerboard->setFrameSize(side, side);
+  m_checkerboard->setTextureSize(texture.width, texture.height);
+  m_checkerboard->setTextureId(texture.id);
+}
+
 LayoutSize luciole::FileIcon::doMeasure(Renderer&, const LayoutConstraints&) {
   return {m_size, m_previewHeight > 0 ? m_previewHeight : m_size};
 }
 void luciole::FileIcon::doLayout(Renderer& renderer) {
   if (!m_thumbnailVisible) {
-    m_texture.reset();
-    m_image->setTextureId({});
+    clearArtwork();
     return;
   }
   const int pixels = static_cast<int>(std::ceil(m_size * renderer.renderScale()));
@@ -190,29 +332,18 @@ void luciole::FileIcon::doLayout(Renderer& renderer) {
                                                                  : m_cache.request(m_source, pixels);
   m_asset = asset;
   // While the cell still shows the same item, its current artwork stays up until the replacement can be drawn.
-  const bool sameItem = !std::exchange(m_newItem, false);
-  if (asset && asset->pixels) {
-    if (asset->pixels != m_requestedPixels) {
-      const PreparedTextureRequest request{
-          .source = asset->sourceKey, .revision = asset->revision, .mipmap = m_previewHeight > 0
-      };
-      if (!sameItem || m_texture.empty() || !m_texture.setPreparedImage(request, asset->pixels)) {
-        const std::weak_ptr<int> alive = m_lifetime;
-        m_texture = m_cache.textures().acquirePrepared(request, asset->pixels, nullptr, [this, alive] {
-          if (!alive.expired()) {
-            markLayoutDirty();
-            m_cache.imageChanged();
-          }
-        });
-      }
-      m_requestedPixels = asset->pixels;
-      m_textureSymbolic = asset->symbolic;
-    }
-  } else if (!sameItem || !asset || asset->ready) {
-    m_texture.reset();
-    m_requestedPixels.reset();
+  updateArtwork(asset, !std::exchange(m_newItem, false));
+  updateCheckerboard();
+  const bool checkerReady = m_checkerTexture.empty() || m_checkerTexture.failed() || m_checkerTexture.texture().valid();
+  if (m_pendingTexture.failed()) {
+    m_pendingTexture.reset();
+  } else if (m_pendingTexture.texture().valid() && (!m_requestedCheckerboard || checkerReady)) {
+    m_texture = std::move(m_pendingTexture);
+    m_textureCheckerboard = m_requestedCheckerboard;
+    m_textureSymbolic = asset->symbolic;
   }
   const auto texture = m_texture.texture();
+  m_image->setVisible(!m_textureCheckerboard || checkerReady);
   m_image->setTextureId(texture.id);
   m_image->setTextureSize(texture.width, texture.height);
   const bool symbolic = !m_texture.empty() && m_textureSymbolic;
@@ -228,6 +359,7 @@ void luciole::FileIcon::doLayout(Renderer& renderer) {
   }
   const float left = (width() - imageWidth) * 0.5F;
   const float bottom = (height() + imageHeight) * 0.5F;
+  layoutCheckerboard(left, bottom - imageHeight, imageWidth, imageHeight, texture.valid() && m_textureCheckerboard);
   if (roundPreview) {
     m_image->setPosition(left, bottom - imageHeight);
     m_image->setSize(imageWidth, imageHeight);
@@ -260,5 +392,6 @@ void luciole::FileIcon::doLayout(Renderer& renderer) {
 }
 void luciole::FileIcon::doInvalidateGpuResources(Renderer&) {
   m_image->setTextureId({});
+  m_checkerClip->setVisible(false);
   markLayoutDirty();
 }

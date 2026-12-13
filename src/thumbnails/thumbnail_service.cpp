@@ -69,6 +69,14 @@ namespace {
     std::optional<luciole::ThumbnailCacheWrite> write;
     bool decodeNeeded = false;
   };
+  bool hasTransparency(const LoadedImageFile& pixels) {
+    for (std::size_t alpha = 3; alpha < pixels.rgba.size(); alpha += 4) {
+      if (pixels.rgba[alpha] != 255) {
+        return true;
+      }
+    }
+    return false;
+  }
   bool hasBuiltinProvider(std::string_view mime) {
     return mime.starts_with("image/")
         || mime.starts_with("video/")
@@ -584,6 +592,10 @@ struct luciole::ThumbnailService::State : std::enable_shared_from_this<State> {
             request.source, request.side, request.options, request.owner->networkFilesystem, cancel, request.generate,
             request.purpose, *request.thumbnailers
         );
+        auto& image = result->loaded.image;
+        if (request.purpose == ThumbnailPurpose::Thumbnail && image.pixels) {
+          image.hasTransparency = hasTransparency(*image.pixels);
+        }
       } catch (const std::exception& error) {
         result->error = error.what();
       }
