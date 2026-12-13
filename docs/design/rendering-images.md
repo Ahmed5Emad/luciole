@@ -26,6 +26,8 @@ Preserve PrepareFrame → Update → Layout → Render.
 
 Callbacks schedule the required phase. They do not synchronously rebuild a scene from an arbitrary worker or input callback. Virtual cells release work when hidden, retired or rebound; bounded pooling must not retain every file in a large directory.
 
+Pointer motion and tooltip timers request update-only preparation; full scene layout runs only when requested. Tooltip synchronization still discovers targets and processes timers and metadata, but skips layout when the visible tooltip's content, bounds and rendering metrics are unchanged and its layout is clean.
+
 Properties swaps its editor ScrollView for a virtualized permission-results list inside an application-owned body. When measuring the popup's natural height, that body measures the editor even while results are visible: the virtual list itself has no natural height. Ordinary flex arrangement gives the visible list the remaining space above the summary and actions, and the shared dialog cap keeps it within the window. Remeasuring at the current width preserves this behavior through resizing without a fixed minimum height or nested scrolling.
 
 [Nautilus's Properties implementation](https://github.com/GNOME/nautilus/blob/main/src/nautilus-properties.c) likewise measures natural height at the dialog width before updating its size. This is a source comparison of sizing, not a live application check or a matching results workflow. Luciole's editor and results share their height deliberately.
