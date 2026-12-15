@@ -403,6 +403,7 @@ namespace luciole::transfer {
             break;
           }
         }
+        // Checkpoint earlier copies before creating this stage, so it cannot join a copied ancestor's manifest.
         if (action != TransferAction::Move && work.checkpointCopy) {
           work.checkpointCopy(binding.location.child(target), replace.has_value());
         }

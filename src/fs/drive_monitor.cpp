@@ -677,6 +677,7 @@ void luciole::DriveMonitor::refreshUsage() {
     }
   };
   for (const auto& drive : m_state->drives) {
+    // Querying an automount's usage would keep the share active and stop idle expiry.
     if (drive.activation || !drive.root || !m_state->usagePending.insert(drive.key).second) {
       continue;
     }

@@ -492,6 +492,7 @@ bool WorkspaceApplication::running() {
   // Without a window every job is cancelled, as closing the last window always did; the application exits once
   // they stop.
   if (!live) {
+    // Retire drag sources before archive jobs clean the stages their exports point to.
     m_clipboard.cancelDrag(true);
     m_hub.shutdown();
   }
@@ -959,6 +960,7 @@ void WorkspaceApplication::dispatch(InputDispatcher& dispatcher, const PointerEv
 }
 
 luciole::WindowId WorkspaceApplication::newWindow(std::unique_ptr<FileChooserSession> chooser) {
+  // Check the shared limits before creating a Wayland surface.
   if (m_model.openTabCount() >= luciole::TabWorkspace::tabLimit || m_pages.size() >= pageLimit) {
     return 0;
   }

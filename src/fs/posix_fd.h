@@ -45,6 +45,7 @@ namespace luciole {
   struct stat statUnlinked(int parent, int pinned, const struct stat& before);
 
   // Atomic renameat2 operations. Return 0, or -1 with the kernel's errno, including when the flag is unsupported.
+  // Never emulate an unsupported flag with a sequence of ordinary renames: that is not atomic.
   int renameNoReplace(int fromDir, const char* from, int toDir, const char* to);
   int renameExchange(int fromDir, const char* from, int toDir, const char* to);
 

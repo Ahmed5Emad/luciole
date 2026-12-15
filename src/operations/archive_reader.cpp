@@ -706,6 +706,8 @@ luciole::archive_work::Prepared luciole::archive_work::extract(
   const bool open = mode == ExtractMode::Open;
   const auto [destinationParent, destinationName] =
       mode == ExtractMode::Publish ? destinationParts(destination) : std::pair<std::string, std::string>{"", "member"};
+  // Published payloads stage beside the output folder, outside anything conflict handling may replace, so a small
+  // temporary filesystem does not limit extraction.
   Stage stage(destinationParent);
   const auto containerPath = fs::path(stage.path) / "payload";
   if (::mkdir(containerPath.c_str(), 0700) != 0) {

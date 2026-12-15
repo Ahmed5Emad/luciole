@@ -391,6 +391,7 @@ namespace luciole::transfer {
       if (sameIdentity(here, ancestor)) {
         return true;
       }
+      // O_PATH needs only search access through ancestors, not permission to list them.
       auto parent = opened(::openat(current.get(), "..", O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
       if (sameIdentity(here, statFd(parent.get()))) {
         return false;
@@ -739,6 +740,7 @@ namespace luciole::transfer {
   void removeSource(int parent, const Tree& tree, CopyWork& work) {
     work.check();
     auto pinned = opened(::openat(parent, tree.name.c_str(), O_PATH | O_NOFOLLOW | O_CLOEXEC));
+    // Recursive removal stops at every mount boundary, including same-device bind mounts.
     if (!sameMount(parent, pinned.get())) {
       throwFileError(FileErrorKind::NotMounted, i18n::tr("transfer.copy.crosses-mount"));
     }

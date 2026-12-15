@@ -649,6 +649,7 @@ namespace {
               included[i] = true;
               break;
             }
+            // O_PATH needs only search access through ancestors, not permission to list them.
             auto parent = opened(::openat(current.get(), "..", O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
             if (luciole::sameIdentity(here, luciole::statFd(parent.get()))) {
               break;
@@ -811,6 +812,7 @@ luciole::TransferProgress luciole::TransferService::progress() const {
 luciole::TransferAction luciole::TransferService::action() const { return m_state->action; }
 const std::vector<luciole::TransferResult>& luciole::TransferService::results() const { return m_state->results; }
 void luciole::TransferService::cancel() {
+  // The terminal flush keeps the job active and cannot be cancelled once started.
   if (flushPhase() == TransferFlush::Final) {
     return;
   }

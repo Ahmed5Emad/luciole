@@ -273,6 +273,8 @@ void TransferController::trashDrop(
     finish(false);
     return;
   }
+  // whenFinished waits through preparation; only a drop whose every item reached Trash acknowledges success, and
+  // source removal belongs to the Trash backend.
   job->whenFinished([finish = std::move(finish)](OperationJob& done) {
     const auto& snapshot = done.service<luciole::TrashService>().snapshot();
     finish(
