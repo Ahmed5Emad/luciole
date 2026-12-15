@@ -160,7 +160,7 @@ jobs:
             --env CCACHE_MAXSIZE=400M \
             --env CFLAGS=-g0 --env CXXFLAGS=-g0 \
             --env CC_LD=mold --env CXX_LD=mold \
-            alpine:edge sh -euxc '
+            alpine:latest sh -euxc '
               apk add --no-cache \
                 build-base meson ninja pkgconf ccache mold dbus libwebp-dev \
                 wayland-dev wayland-protocols mesa-dev libxkbcommon-dev \
