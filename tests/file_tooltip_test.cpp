@@ -287,11 +287,8 @@ namespace {
     TEST_CHECK(value(data, "Size") == "6 bytes");
     // Multi-megabyte files read as megabytes, not a raw byte count.
     const auto big = root / "big.bin";
-    {
-      std::ofstream out(big);
-      out.seekp(1234567 - 1);
-      out.put('\0');
-    }
+    std::ofstream(big).close();
+    std::filesystem::resize_file(big, 1234567);
     data.show(target(big));
     wait([&] { return replies == 3; });
     TEST_CHECK(value(data, "Size") == "1.2\xC2\xA0MiB");
