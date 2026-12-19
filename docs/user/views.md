@@ -96,7 +96,7 @@ Overflowing names are shortened in the middle by default, keeping the beginning 
 
 File dates default to ISO 24-hour (`2026-12-03 19:34`). **Settings → Views → Date Format** also offers **Friendly** (`Today, 05:05`, `Yesterday, 19:34`, `Nov 10, 07:15`, `Aug 9, 2025`) and **Relative** (`5 minutes ago`, `Yesterday`, `3 weeks ago`) for List columns, Grid captions and archives, refreshing visible rows once a minute while open. **Settings → Views → Time Format** switches between **24-Hour** and **12-Hour** clocks everywhere timestamps appear; tooltips, Properties, Preview and transfer conflict dialogs keep exact dates so hovering or inspecting a file always shows the exact timestamp.
 
-Hovering an item shows its name, type, size, modified date and, for links, its target. File sizes read as a plain byte count below 1 KiB and as KiB, MiB, GiB and larger units above it, as in Properties and the list.
+Hovering an item shows its name, type, size (files only), modified date and, for links, its target. File sizes read as a plain byte count below 1 KiB and as KiB, MiB, GiB and larger units above it, as in Properties and the list.
 
 ## Show custom folder icons
 
